@@ -1,70 +1,72 @@
 #!/usr/bin/env bash
 #
-# 在 macOS 上生成一个未签名 .ipa，交给签名工具重签后安装。
+# Build an unsigned .ipa on macOS (Codemagic, or any Mac with Xcode).
 #
-# 用法：bash tools/build_ipa.sh
-# 可选环境变量：
-#   CONFIG=Release|Debug   默认 Release
-#   OUTPUT=/path/xxx.ipa   自定义输出路径
+# Usage:  bash tools/build_ipa.sh
+# Env:    CONFIG=Release|Debug     default Release
+#         OUTPUT=/path/xxx.ipa      default build/DeepSeekWatch-unsigned.ipa
 #
-# 说明：iOS / watchOS 的二进制只能由 macOS 上的 Xcode 编译，
-# Windows 上无法生成 ipa。签名与编译是两件事，本脚本只做前一步之外的事。
+# Note: iOS / watchOS binaries can only be produced by Xcode on macOS.
+#       This script stops at an unsigned .ipa; signing is a separate step.
+# Note: keep every message ASCII-only -- old bash versions on macOS mis-scan
+#       variable references that touch multi-byte characters.
 
-set -euo pipefail
+set -eo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-PROJECT="DeepSeekWatch.xcodeproj"
-SCHEME="DeepSeekWatch"
-CONFIG="${CONFIG:-Release}"
-DERIVED="$ROOT/build/DerivedData"
-STAGE="$ROOT/build/ipa"
-OUTPUT="${OUTPUT:-$ROOT/build/DeepSeekWatch-unsigned.ipa}"
-APP="DeepSeekWatch.app"
+PROJECT_NAME="DeepSeekWatch.xcodeproj"
+SCHEME_NAME="DeepSeekWatch"
+BUILD_CONFIG="${CONFIG:-Release}"
+DERIVED="${ROOT}/build/DerivedData"
+STAGE="${ROOT}/build/ipa"
+OUTPUT="${OUTPUT:-${ROOT}/build/DeepSeekWatch-unsigned.ipa}"
+APP_NAME="DeepSeekWatch.app"
 
+echo "==> xcodebuild check"
 if ! command -v xcodebuild >/dev/null 2>&1; then
-  echo "找不到 xcodebuild：这一步必须在装了 Xcode 的 macOS 上执行。" >&2
+  echo "ERROR: xcodebuild not found. This step requires macOS with Xcode installed." >&2
   exit 1
 fi
+xcodebuild -version
 
-echo "==> 清理旧产物"
-rm -rf "$ROOT/build"
+echo "==> cleanup"
+rm -rf "${ROOT}/build"
 
-echo "==> 编译（$CONFIG，关闭签名）"
+echo "==> build, configuration ${BUILD_CONFIG}, signing disabled"
 xcodebuild \
-  -project "$PROJECT" \
-  -scheme "$SCHEME" \
-  -configuration "$CONFIG" \
+  -project "${PROJECT_NAME}" \
+  -scheme "${SCHEME_NAME}" \
+  -configuration "${BUILD_CONFIG}" \
   -destination "generic/platform=iOS" \
-  -derivedDataPath "$DERIVED" \
+  -derivedDataPath "${DERIVED}" \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" \
   build
 
-APP_PATH="$DERIVED/Build/Products/${CONFIG}-iphoneos/$APP"
-if [ ! -d "$APP_PATH" ]; then
-  echo "编译产物不存在：$APP_PATH" >&2
-  echo "若改过 target 或 scheme 名，请同步修改本脚本里的 SCHEME。" >&2
+APP_PATH="${DERIVED}/Build/Products/${BUILD_CONFIG}-iphoneos/${APP_NAME}"
+if [ ! -d "${APP_PATH}" ]; then
+  echo "ERROR: product not found: ${APP_PATH}" >&2
+  echo "Hint: check the scheme name, or the destination used above." >&2
   exit 1
 fi
 
-echo "==> 检查内嵌的 Watch App"
-if [ -d "$APP_PATH/Watch" ]; then
-  echo "    已内嵌：$(ls "$APP_PATH/Watch")"
+echo "==> embedded watch app check"
+if [ -d "${APP_PATH}/Watch" ]; then
+  ls -1 "${APP_PATH}/Watch"
 else
-  echo "    警告：主 App 内没有 Watch 目录，手表端不会随包安装。" >&2
+  echo "WARNING: no Watch directory inside the app bundle." >&2
 fi
 
-echo "==> 打包 Payload"
-rm -rf "$STAGE"
-mkdir -p "$STAGE/Payload"
-cp -R "$APP_PATH" "$STAGE/Payload/"
-( cd "$STAGE" && zip -qry "$OUTPUT" Payload )
+echo "==> package Payload"
+rm -rf "${STAGE}"
+mkdir -p "${STAGE}/Payload"
+cp -R "${APP_PATH}" "${STAGE}/Payload/"
+( cd "${STAGE}" && zip -qry "${OUTPUT}" Payload )
 
-SIZE="$(du -h "$OUTPUT" | awk '{print $1}')"
-echo "==> 完成：$OUTPUT（$SIZE）"
-echo ""
-echo "下一步：用 Sideloadly / AltStore / 自己的证书重签这份 ipa 后安装。"
-echo "提示：手表 App 内嵌在主 App 的 Watch 目录里，签名工具需要一并重签，否则手表端无法启动。"
+SIZE="$(du -h "${OUTPUT}" | awk '{print $1}')"
+echo "==> done: ${OUTPUT} (${SIZE})"
+echo "Next: re-sign this ipa with Sideloadly / AltStore / your own certificate."
+echo "Note: the watch app sits under Payload/DeepSeekWatch.app/Watch and must be signed too."
