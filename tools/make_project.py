@@ -478,20 +478,6 @@ SCHEME_XML = """<?xml version="1.0" encoding="UTF-8"?>
                ReferencedContainer = "container:DeepSeekWatch.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "YES"
-            buildForProfiling = "YES"
-            buildForArchiving = "YES"
-            buildForAnalyzing = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "{watch_id}"
-               BuildableName = "DeepSeekWatch Watch App.app"
-               BlueprintName = "DeepSeekWatch Watch App"
-               ReferencedContainer = "container:DeepSeekWatch.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
