@@ -1,0 +1,47 @@
+name: DeepSeekWatch
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  DeepSeekWatch:
+    type: application
+    platform: iOS
+    sources:
+      - path: DeepSeekWatch
+      - path: Shared
+    info:
+      path: DeepSeekWatch/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.DeepSeekWatch
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: DeepSeekWatch Watch App
+        embed: true
+
+  DeepSeekWatch Watch App:
+    type: application.watchapp2
+    platform: watchOS
+    sources:
+      - path: DeepSeekWatch Watch App
+      - path: Shared
+    info:
+      path: DeepSeekWatch Watch App/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.DeepSeekWatch.watchkitapp
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

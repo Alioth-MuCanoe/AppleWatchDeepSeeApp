@@ -1,0 +1,12 @@
+# 仓库内统一 LF：macOS 的 runner 执行 build_ipa.sh 时，CRLF 会让 bash 直接报错
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.swift text eol=lf
+*.yml   text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.plist text eol=lf
+
+*.png binary

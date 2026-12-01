@@ -1,0 +1,35 @@
+name: Build unsigned IPA
+
+# 没有 Mac 时用这条路径：推到 GitHub，在 Actions 里跑一次，
+# 下载 artifact（未签名 ipa），再用 Sideloadly / AltStore 重签安装。
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Build unsigned ipa
+        run: bash tools/build_ipa.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSeekWatch-unsigned-ipa
+          path: build/DeepSeekWatch-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
